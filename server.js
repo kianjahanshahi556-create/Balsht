@@ -81,22 +81,26 @@ app.post('/api/chat', rateLimit, async (req, res) => {
     Connection: 'keep-alive',
     'X-Accel-Buffering': 'no',
   });
+  // هدرها و یک کامنت ابتدایی را فوراً بفرست تا پروکسی‌ها بافر نکنند.
+  res.flushHeaders?.();
+  res.write(': open\n\n');
 
   const controller = new AbortController();
   let closed = false;
 
   const send = (payload) => {
-    if (closed) return;
+    if (closed || res.writableEnded) return;
     res.write(`data: ${JSON.stringify(payload)}\n\n`);
   };
 
-  req.on('close', () => {
+  // فقط قطع اتصال واقعی کلاینت را تشخیص می‌دهیم (نه پایان بدنه درخواست).
+  res.on('close', () => {
     closed = true;
     controller.abort();
   });
 
   const keepAlive = setInterval(() => {
-    if (!closed) res.write(': ping\n\n');
+    if (!closed && !res.writableEnded) res.write(': ping\n\n');
   }, 15_000);
 
   let received = 0;
@@ -121,7 +125,7 @@ app.post('/api/chat', rateLimit, async (req, res) => {
     }
   } finally {
     clearInterval(keepAlive);
-    if (!closed) res.end();
+    if (!closed && !res.writableEnded) res.end();
   }
 });
 
