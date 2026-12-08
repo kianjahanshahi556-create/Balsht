@@ -495,6 +495,19 @@ html[data-theme='light'] .icon-moon {
   flex-direction: row-reverse;
 }
 
+.msg-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  max-width: min(680px, 88%);
+}
+
+.msg.user .msg-body {
+  align-items: flex-end;
+}
+
 .avatar {
   flex: 0 0 34px;
   width: 34px;
@@ -518,7 +531,7 @@ html[data-theme='light'] .icon-moon {
 
 .bubble {
   min-width: 0;
-  max-width: min(680px, 88%);
+  max-width: 100%;
   padding: 12px 16px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
@@ -960,6 +973,10 @@ html[data-theme='light'] .bubble.error {
 
   .composer-wrap {
     padding: 8px 12px 12px;
+  }
+
+  .msg-body {
+    max-width: 100%;
   }
 
   .bubble {
