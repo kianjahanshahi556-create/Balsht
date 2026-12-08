@@ -9,6 +9,7 @@ const $ = (selector) => document.querySelector(selector);
 
 const els = {
   open: $('#videoBtn'),
+  cta: $('#videoCta'),
   studio: $('#studio'),
   close: $('#studioClose'),
   form: $('#studioForm'),
@@ -250,6 +251,7 @@ function initStudio() {
   }
 
   els.open?.addEventListener('click', openStudio);
+  els.cta?.addEventListener('click', openStudio);
   els.close?.addEventListener('click', closeStudio);
   els.studio.querySelector('[data-close-studio]')?.addEventListener('click', closeStudio);
   els.form.addEventListener('submit', makeVideo);
