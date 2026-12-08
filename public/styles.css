@@ -476,6 +476,56 @@ html[data-theme='light'] .icon-moon {
   color: var(--text-faint);
 }
 
+.video-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 14px 16px;
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  border-radius: 16px;
+  background: linear-gradient(120deg, rgba(34, 211, 238, 0.1), rgba(139, 92, 246, 0.12));
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: transform var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.video-cta:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.7);
+  background: linear-gradient(120deg, rgba(34, 211, 238, 0.18), rgba(139, 92, 246, 0.2));
+}
+
+.video-cta-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+.video-cta-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+
+.video-cta-text strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.video-cta-text small {
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.video-cta-arrow {
+  color: var(--text-faint);
+  font-size: 18px;
+}
+
 .messages {
   display: flex;
   flex-direction: column;
