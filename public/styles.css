@@ -1058,6 +1058,13 @@ html[data-theme='light'] .bubble.error {
   padding: 20px;
 }
 
+/* ویژگی hidden باید بر display: grid غلبه کند، وگرنه مودال بسته روی کل صفحه کلیک‌ها را می‌گیرد. */
+.studio[hidden],
+.studio-status[hidden],
+.studio-result[hidden] {
+  display: none;
+}
+
 .studio-backdrop {
   position: absolute;
   inset: 0;
