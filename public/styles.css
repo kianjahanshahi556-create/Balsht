@@ -1022,3 +1022,243 @@ html[data-theme='light'] .bubble.error {
     scroll-behavior: auto;
   }
 }
+
+/* ---------------------------- استودیو ویدیو ---------------------------- */
+
+.tool-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-bottom: 6px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition), background var(--transition);
+}
+
+.tool-btn:hover {
+  color: var(--text);
+  border-color: var(--accent-1);
+  background: var(--accent-soft);
+}
+
+.studio {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.studio-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 14, 0.66);
+  backdrop-filter: blur(6px);
+}
+
+.studio-panel {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: min(88vh, 900px);
+  overflow-y: auto;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) + 6px);
+  background: var(--surface);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+  animation: studio-in 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes studio-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+.studio-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.studio-head h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.studio-head p {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.studio-form label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.studio-form textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.8;
+  resize: vertical;
+}
+
+.studio-form textarea:focus {
+  outline: none;
+  border-color: var(--accent-1);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.studio-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.studio-chip {
+  padding: 7px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: color var(--transition), border-color var(--transition);
+}
+
+.studio-chip:hover {
+  color: var(--text);
+  border-color: var(--accent-2);
+}
+
+.studio-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.studio-hint {
+  color: var(--text-dim);
+  font-size: 12.5px;
+}
+
+.studio-status {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+
+.studio-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-dim);
+  font-size: 13.5px;
+}
+
+.studio-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--accent-soft);
+  border-top-color: var(--accent-2);
+  border-radius: 50%;
+  animation: studio-spin 720ms linear infinite;
+}
+
+@keyframes studio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.studio-result {
+  margin-top: 18px;
+}
+
+.studio-result video {
+  width: 100%;
+  border-radius: 14px;
+  background: #05070d;
+  border: 1px solid var(--line);
+  aspect-ratio: 16 / 9;
+}
+
+.studio-scenes {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+}
+
+.studio-scenes li {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+.studio-scenes strong {
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.studio-result-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.studio-meta {
+  margin: 12px 0 0;
+  color: var(--text-dim);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+body.studio-open {
+  overflow: hidden;
+}
+
+@media (max-width: 520px) {
+  .studio-panel {
+    padding: 16px;
+    max-height: 92vh;
+  }
+
+  .tool-btn span {
+    display: none;
+  }
+}
