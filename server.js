@@ -5,10 +5,21 @@ import {
   PERSONAS,
   ProviderError,
   ValidationError,
+  normalizePersona,
   prepareMessages,
   providerInfo,
   streamChat,
 } from './lib/ai.js';
+import {
+  VideoError,
+  cleanupVideos,
+  ffmpegStatus,
+  generateScript,
+  renderVideo,
+  timeline,
+  validatePrompt,
+  videoFilePath,
+} from './lib/video.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3000;
@@ -53,13 +64,152 @@ const cleanup = setInterval(() => {
 }, WINDOW_MS * 5);
 cleanup.unref?.();
 
-app.get('/api/health', (req, res) => {
+// ساخت ویدیو سنگین است؛ سقف جداگانه و سخاوتمندانه‌تر برای هر آی‌پی.
+const VIDEO_WINDOW_MS = 10 * 60_000;
+const MAX_VIDEOS_PER_WINDOW = 8;
+const videoHits = new Map();
+
+function videoRateLimit(req, res, next) {
+  const key = req.ip || 'unknown';
+  const now = Date.now();
+  const entry = videoHits.get(key);
+  if (!entry || now - entry.start > VIDEO_WINDOW_MS) {
+    videoHits.set(key, { start: now, count: 1 });
+    return next();
+  }
+  entry.count += 1;
+  if (entry.count > MAX_VIDEOS_PER_WINDOW) {
+    return res.status(429).json({ error: 'ساخت ویدیو در این بازه زیاد بوده است. چند دقیقه بعد دوباره تلاش کنید.' });
+  }
+  return next();
+}
+
+app.get('/api/health', async (req, res) => {
   const info = providerInfo();
-  res.json({ ok: true, app: 'بالشت', ...info });
+  const ffmpeg = await ffmpegStatus();
+  res.json({ ok: true, app: 'بالشت', video: ffmpeg.available, ...info });
 });
 
 app.get('/api/personas', (req, res) => {
   res.json({ personas: PERSONAS });
+});
+
+app.get('/api/video/status', async (req, res) => {
+  const status = await ffmpegStatus();
+  res.json({ ok: status.available, ...status, ...providerInfo() });
+});
+
+app.post('/api/video/script', videoRateLimit, async (req, res) => {
+  let prompt;
+  try {
+    prompt = validatePrompt(req.body?.prompt);
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+
+  try {
+    const script = await generateScript({ prompt, persona: normalizePersona(req.body?.persona) });
+    return res.json({ script, durationSec: timeline(script).total });
+  } catch (error) {
+    return res.status(502).json({ error: error instanceof VideoError ? error.message : 'ساخت اسکریپت ویدیو ناموفق بود.' });
+  }
+});
+
+// ساخت ویدیو: اسکریپت + رندر، با گزارش مرحله‌به‌مرحله روی SSE.
+app.post('/api/video', videoRateLimit, async (req, res) => {
+  let prompt;
+  try {
+    prompt = validatePrompt(req.body?.prompt);
+  } catch (error) {
+    return res.status(400).json({ error: error.message });
+  }
+
+  const persona = normalizePersona(req.body?.persona);
+
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive',
+    'X-Accel-Buffering': 'no',
+  });
+  res.flushHeaders?.();
+  res.write(': open\n\n');
+
+  const controller = new AbortController();
+  let closed = false;
+  const send = (payload) => {
+    if (closed || res.writableEnded) return;
+    res.write(`data: ${JSON.stringify(payload)}\n\n`);
+  };
+
+  res.on('close', () => {
+    closed = true;
+    controller.abort();
+  });
+
+  const keepAlive = setInterval(() => {
+    if (!closed && !res.writableEnded) res.write(': ping\n\n');
+  }, 15_000);
+
+  try {
+    send({ step: 'script', message: 'نوشتن اسکریپت ویدیو…' });
+    const script = await generateScript({ prompt, persona, signal: controller.signal });
+    const durationSec = timeline(script).total;
+    send({ step: 'render', message: 'رندر فریم‌ها و ساخت MP4…', script, durationSec });
+
+    const video = await renderVideo({ script, signal: controller.signal });
+    await cleanupVideos();
+
+    send({
+      step: 'done',
+      video: {
+        id: video.id,
+        url: `/api/video/${video.id}`,
+        downloadUrl: `/api/video/${video.id}?download=1`,
+        title: video.script.title,
+        fileName: video.fileName,
+        durationSec: video.durationSec,
+        bytes: video.bytes,
+        renderMs: video.renderMs,
+        sceneCount: video.script.scenes.length,
+        source: video.script.source,
+        scenes: video.script.scenes,
+      },
+    });
+  } catch (error) {
+    if (error?.name !== 'AbortError') {
+      if (error?.detail) console.error('[balsht] video detail:', error.detail);
+      send({
+        error:
+          error instanceof VideoError || error instanceof ProviderError
+            ? error.message
+            : 'ساخت ویدیو ناموفق بود. دوباره تلاش کنید.',
+      });
+    }
+  } finally {
+    clearInterval(keepAlive);
+    if (!closed && !res.writableEnded) res.end();
+  }
+});
+
+app.get('/api/video/:id', (req, res) => {
+  const filePath = videoFilePath(req.params.id);
+  if (!filePath) {
+    return res.status(400).json({ error: 'شناسه ویدیو نامعتبر است.' });
+  }
+  const download = req.query.download === '1';
+  res.setHeader('Content-Type', 'video/mp4');
+  res.setHeader('Cache-Control', 'private, max-age=1800');
+  res.setHeader('Accept-Ranges', 'bytes');
+  res.setHeader(
+    'Content-Disposition',
+    `${download ? 'attachment' : 'inline'}; filename="balsht-${req.params.id}.mp4"`,
+  );
+  return res.sendFile(filePath, (error) => {
+    if (error && !res.headersSent) {
+      res.status(404).json({ error: 'ویدیو پیدا نشد یا منقضی شده است. یک ویدیوی تازه بسازید.' });
+    }
+  });
 });
 
 app.post('/api/chat', rateLimit, async (req, res) => {
