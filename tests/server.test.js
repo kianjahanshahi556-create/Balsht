@@ -46,12 +46,13 @@ test('prepareMessages ورودی نامعتبر را رد می‌کند', () => 
 
 test('prepareMessages فقط آخرین پیام‌ها را نگه می‌دارد', () => {
   const history = [];
-  for (let i = 0; i < 30; i += 1) {
+  for (let i = 0; i < 31; i += 1) {
     history.push({ role: i % 2 === 0 ? 'user' : 'assistant', content: `پیام ${i}` });
   }
   const result = prepareMessages(history);
   assert.equal(result.length, 24);
-  assert.equal(result[result.length - 1].content, 'پیام 29');
+  assert.equal(result[result.length - 1].role, 'user');
+  assert.equal(result[result.length - 1].content, 'پیام 30');
 });
 
 test('buildMessages پرامپت سیستم و لحن را اضافه می‌کند', () => {
